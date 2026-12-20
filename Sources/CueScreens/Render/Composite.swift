@@ -9,17 +9,19 @@ struct ScreenComposite: View {
 
     var body: some View {
         let screen = store.show.screens.first { $0.id == screenID }
+        let graphic = SlideLowerThirdOutput.take(screenID: screenID)
         Group {
             if screen?.role == .stage {
                 StageComposite(layoutID: store.stageLayoutID(for: screen))
+                    .overlay { CanvasFit(background: .clear) { graphic.view }.allowsHitTesting(false) }
             } else {
-                audience
+                audience(graphic: graphic)
             }
         }
         .environment(\.screenContext, screenID)
     }
 
-    private var audience: some View {
+    private func audience(graphic: SlideLowerThirdOutput) -> some View {
         let look = store.liveLook(for: screenID)
         // A screen on a canvas shows its slice of the canvas's media; otherwise the main media layer.
         let screen = store.show.screens.first { $0.id == screenID }
@@ -64,6 +66,7 @@ struct ScreenComposite: View {
                     SlideCanvas(slide: s.slide, theme: s.theme, drawThemeBackground: shownMedia == nil, live: true)
                         .environment(\.buildStart, s.start)
                 }
+                graphic.view
                 if look.layers.contains(.props) {
                     ForEach(store.show.props.filter { live.props.contains($0.id) }) { prop in
                         ZStack(alignment: .topLeading) {

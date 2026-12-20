@@ -547,8 +547,14 @@ struct EditorView: View {
         let theme = store.theme(for: p.wrappedValue)
         if let s = slideBinding {
             // Always there. With nothing picked it formats every text box on the slide.
-            FormatBar(slide: s, presentation: p, selection: $selection, theme: theme)
-                .frame(minHeight: 40)
+            HStack(spacing: 0) {
+                FormatBar(slide: s, presentation: p, selection: $selection, theme: theme)
+                SlideLowerThirdButton(assignment: s.lowerThird, slideID: s.wrappedValue.id,
+                                     allowsAutomaticTake: p.wrappedValue.kind != .announcement)
+                    .id(s.wrappedValue.id)
+                    .padding(.trailing, 12)
+            }
+            .frame(minHeight: 40)
             Divider().overlay(Brand.line)
             GeometryReader { geo in
                 let pad: CGFloat = 12, stripH: CGFloat = 128, panelsMin: CGFloat = 110
@@ -642,7 +648,14 @@ struct EditorView: View {
                         Text("\(selection.count) objects selected. Use Align and Arrange above, or drag them together.")
                             .font(Signal.bodySm).foregroundStyle(Signal.inkMuted)
                     }
-                    Caps("Slide").padding(.top, 6)
+                    HStack {
+                        Caps("Slide")
+                        Spacer()
+                        SlideLowerThirdButton(assignment: s.lowerThird, slideID: s.wrappedValue.id,
+                                     allowsAutomaticTake: p.wrappedValue.kind != .announcement).id(s.wrappedValue.id)
+                    }
+                    .frame(maxWidth: 900)
+                    .padding(.top, 6)
                     Form {
                         TextField("Label", text: s.label)
                         HStack {

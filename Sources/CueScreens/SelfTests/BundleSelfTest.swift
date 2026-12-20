@@ -85,6 +85,10 @@ enum BundleSelfTest {
         fresh.groups[0].slides[0].label = notesPath.path
         var withMedia = Slide.text("Picture slide")
         withMedia.media = MediaRef(path: attached.path, kind: .image, loop: false)
+        let speakerDesign = LowerThird(name: "Speaker")
+        let speakerScreen = ScreenConfig(name: "Source recording", role: .audience, output: .none)
+        store.editShow { $0.lowerThirds.append(speakerDesign); $0.screens.append(speakerScreen) }
+        withMedia.lowerThird = SlideLowerThird(designID: speakerDesign.id, screenID: speakerScreen.id, words: "Jordan Lee")
         fresh.groups[0].slides.append(withMedia)
         store.update(fresh)
 
@@ -252,6 +256,11 @@ enum BundleSelfTest {
         // 1. Themes.
         let fresh = store.presentations.first { $0.name == "Fresh Song" }
         let freshTheme = fresh.map { store.baseTheme(for: $0) }
+        check("import reports missing speaker lower-third references",
+              b.notes.contains { $0.contains("Fresh Song") && $0.contains("Choose an output screen for its lower third") }
+              && b.notes.contains { $0.contains("Fresh Song") && $0.contains("Choose a design for its lower third") })
+        check("import preserves speaker text for reassignment",
+              fresh?.groups.first?.slides.last?.lowerThird?.words == "Jordan Lee")
         check("1 imported song keeps the source look", freshTheme?.text.font == "Georgia" && freshTheme?.text.size == 131 && freshTheme?.textBox.y == 700)
         check("1 imported song's theme picture is in this library", freshTheme?.media.map { fm.fileExists(atPath: $0.path) && $0.path.hasPrefix(store.mediaDir.path) } == true)
         check("1 type themes unchanged", store.show.typeThemes == typeThemesBefore)

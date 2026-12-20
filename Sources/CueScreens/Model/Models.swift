@@ -299,6 +299,16 @@ enum ShapeKind: String, Codable, CaseIterable {
     var icon: String { switch self { case .rectangle: "rectangle"; case .ellipse: "circle"; case .line: "line.diagonal"; case .triangle: "triangle" } }
 }
 
+struct SlideLowerThird: Codable, Hashable {
+    var designID: UUID? = nil
+    var screenID: UUID? = nil
+    var words = ""
+    var textX: Double = 0
+    var textY: Double = 0
+    var autoClear: Double? = nil
+    var manualOnly: Bool? = nil
+}
+
 struct Slide: Codable, Hashable, Identifiable {
     var id = UUID()
     var label: String = ""
@@ -315,6 +325,7 @@ struct Slide: Codable, Hashable, Identifiable {
     var background: RGBA? = nil          // a color behind this slide's objects, over the theme's
     /// Who last set what it does when it goes live: "ai" (a connector call) or "you" (the operator).
     var cuesBy: String? = nil
+    var lowerThird: SlideLowerThird? = nil
 
     /// Text a stage display or remote shows: every text element joined.
     var plainText: String {
@@ -359,6 +370,7 @@ struct Slide: Codable, Hashable, Identifiable {
         mediaTransition = try? c.decode(Transition.self, forKey: .mediaTransition)
         background = try? c.decode(RGBA.self, forKey: .background)
         cuesBy = try? c.decode(String.self, forKey: .cuesBy)
+        lowerThird = try? c.decode(SlideLowerThird.self, forKey: .lowerThird)
     }
 }
 

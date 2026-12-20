@@ -20,14 +20,15 @@ struct CompositeOverlay: View {
 
     var body: some View {
         let screen = store.show.screens.first { $0.id == screenID }
+        let graphic = SlideLowerThirdOutput.take(screenID: screenID)
         if screen?.role == .stage {
-            OverlayStage(layoutID: store.stageLayoutID(for: screen))
+            OverlayStage(layoutID: store.stageLayoutID(for: screen)).overlay { graphic.view }
         } else {
-            audience
+            audience(graphic: graphic)
         }
     }
 
-    private var audience: some View {
+    private func audience(graphic: SlideLowerThirdOutput) -> some View {
         let look = store.liveLook(for: screenID)
         return ZStack(alignment: .topLeading) {
             Color.clear
@@ -49,6 +50,7 @@ struct CompositeOverlay: View {
                let p = live.presentation(for: live.announcement) {
                 OverlaySlideCanvas(slide: ps.slide, theme: store.theme(for: p), videosBehind: !includeMedia)
             }
+            graphic.view
             if look.layers.contains(.props) {
                 ForEach(store.show.props.filter { live.props.contains($0.id) }) { prop in
                     ZStack(alignment: .topLeading) {
@@ -84,6 +86,7 @@ struct OverlaySnapshot: Equatable {
     var leaving: ShownSlide?
     var leftAt: Date?
     var announcement: ShownSlide?
+    var slideGraphic = SlideLowerThirdOutput()
     var props: [Prop] = []
     var message: SlideElement?
     var defaultTheme: Theme
@@ -99,20 +102,20 @@ struct OverlaySnapshot: Equatable {
         FillFeeds.sources([slide, announcement].compactMap { $0 }.flatMap(\.slide.elements) + props.flatMap(\.elements))
     }
 
-    var isEmpty: Bool { slide == nil && announcement == nil && props.isEmpty && message == nil && pattern == nil }
+    var isEmpty: Bool { slide == nil && slideGraphic.current == nil && slideGraphic.leaving == nil && announcement == nil && props.isEmpty && message == nil && pattern == nil }
 
     /// Words that change on their own once a second: a clock or timer token.
     @MainActor var ticks: Bool {
         let texts = [slide, announcement].compactMap { $0 }.flatMap { $0.slide.elements.map(\.text) }
-            + props.flatMap { $0.elements.map(\.text) } + [message?.text ?? ""]
+            + props.flatMap { $0.elements.map(\.text) } + [message?.text ?? "", slideGraphic.current?.assignment.words ?? ""]
         return texts.contains { TextTokens.ticks($0) }
     }
 
     /// When words on it stop moving: nil when nothing builds, distantFuture for a continued motion.
     var movingUntil: Date? {
-        var until: Date? = nil
+        var until = slideGraphic.movingUntil
         if let s = slide, let lt = s.lowerThird, let start = s.start {
-            until = start.addingTimeInterval(lt.inLength + 0.05)
+            until = max(until ?? .distantPast, start.addingTimeInterval(lt.inLength + 0.05))
         }
         for s in [slide, announcement].compactMap({ $0 }) where s.lowerThird == nil {
             guard let start = s.start else { continue }
@@ -143,6 +146,7 @@ struct OverlaySnapshot: Equatable {
         let live = Live.shared, store = Store.shared
         let look = store.liveLook(for: screenID)
         var s = OverlaySnapshot(defaultTheme: store.defaultTheme)
+        s.slideGraphic = SlideLowerThirdOutput.take(screenID: screenID)
         s.pattern = TestPatterns.shared.active[screenID]
         s.screenName = store.show.screens.first { $0.id == screenID }?.name ?? ""
         // What the media layer shows, as ScreenComposite works it out: a screen on a canvas shows the canvas's media.
@@ -196,6 +200,7 @@ struct SnapshotOverlay: View {
                 LowerThirdView(design: lt, words: s.slide.plainText).environment(\.buildStart, s.start)
             } else if let s = snapshot.slide { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground).environment(\.buildStart, s.start).environment(\.buildClicks, s.clicks) }
             if let s = snapshot.announcement { OverlaySlideCanvas(slide: s.slide, theme: s.theme, videosBehind: true, themeBackground: snapshot.themeBackground).environment(\.buildStart, s.start) }
+            snapshot.slideGraphic.view
             ForEach(snapshot.props) { prop in
                 ZStack(alignment: .topLeading) {
                     ForEach(prop.elements) { e in ElementView(element: e, theme: snapshot.defaultTheme, useThemeBox: false, live: true) }
