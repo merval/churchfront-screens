@@ -21,8 +21,8 @@ struct SlideLowerThirdButton: View {
 struct SlideLowerThirdLiveControls: View {
     var assignment: SlideLowerThird
     var slideID: UUID
-    private var live = Live.shared
-    private var ui = UIState.shared
+    private let live = Live.shared
+    private let ui = UIState.shared
 
     var body: some View {
         let activeScreen = live.lowerThirds.first { $0.value.slideID == slideID }?.key
@@ -52,7 +52,7 @@ private struct SlideLowerThirdSettings: View {
     var allowsAutomaticTake: Bool
     @State private var previewStart: Date?
     @GestureState private var textDrag: CGSize = .zero
-    private var store = Store.shared
+    private let store = Store.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

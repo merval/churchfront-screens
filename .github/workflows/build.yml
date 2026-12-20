@@ -4,14 +4,23 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     # macOS 26: the app uses the macOS 26 SDK (SpeechAnalyzer for the guide track and lyric timing, behind
     # @available checks), so the runner needs Xcode 26. The app still runs on macOS 14 and later.
     runs-on: macos-26
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Swift version
         run: |
           xcodebuild -version
