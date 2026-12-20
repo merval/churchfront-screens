@@ -5,6 +5,9 @@ All notable changes to Churchfront Screens are recorded here. The format follows
 
 ## Unreleased
 
+### Added
+- Assign an animated speaker lower third to a slide and an output screen, with manual Take and Clear and optional auto-clear.
+
 ## 0.2.0 - 2026-12-01
 
 ### Added
