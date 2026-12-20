@@ -90,7 +90,7 @@ struct ScreenSetupView: View {
                     HStack(spacing: 10) {
                         Circle().fill(deckLinkProblem(s) ? Signal.warning : Signal.success).frame(width: 7, height: 7)
                         Text(s.name).font(Signal.sans(13, .semibold)).frame(width: 150, alignment: .leading).lineLimit(1)
-                        Text(outputLabel(s.output)).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
+                        Text(outputLabel(s.output, screenName: s.name)).font(Signal.mono(12)).foregroundStyle(Signal.inkMuted).lineLimit(1)
                         Spacer(minLength: 0)
                     }
                 }
@@ -451,7 +451,7 @@ struct ScreenSetupView: View {
         OutputWindows.shared.sync()
     }
 
-    func outputLabel(_ t: OutputTarget) -> String {
+    func outputLabel(_ t: OutputTarget, screenName: String) -> String {
         switch t {
         case .none: "nothing"
         case .window: "a window on this Mac"
@@ -460,7 +460,7 @@ struct ScreenSetupView: View {
             (deckLink.devices.first { $0.index == i }?.name ?? "Blackmagic \(i + 1)") + " \(mode)" + (key ? ", fill and key" : "")
         case .decklinkFillKey(let f, let k, let mode):
             "fill on \(deckLink.name(f)), key on \(deckLink.name(k)) \(mode)"
-        case .ndi(let name, let alpha): "NDI as \"\(NDIOutputs.prefix)\(name)\"" + (alpha ? " with alpha" : "")
+        case .ndi(let name, let alpha): "NDI as \"\(NDIOutputs.sourceName(name, screenName: screenName))\"" + (alpha ? " with alpha" : "")
         case .decklinkGroup(let t): t.map { deckLink.name($0.device) }.joined(separator: " + ")
         }
     }
@@ -557,7 +557,7 @@ struct ScreenRow: View {
                         Text("NDI NAME").font(Signal.label).tracking(12 * 0.09).foregroundStyle(Signal.inkMuted).frame(width: 70, alignment: .leading)
                         TextField("", text: Binding(get: { n }, set: { screen.output = .ndi(name: $0, alpha: a) })).frame(width: 180)
                         Toggle("Alpha", isOn: Binding(get: { a }, set: { screen.output = .ndi(name: n, alpha: $0) })).toggleStyle(.checkbox)
-                        Text(NDIFeed.runtime == nil ? "NDI isn't installed on this Mac" : "Appears as \"\(NDIOutputs.prefix)\(n)\"")
+                        Text(NDIFeed.runtime == nil ? "NDI isn't installed on this Mac" : "Appears as \"\(NDIOutputs.sourceName(n, screenName: screen.name))\"")
                             .font(Signal.mono(11)).foregroundStyle(Signal.inkSubtle)
                         // NDI's license asks for a link to ndi.video wherever NDI is offered.
                         Link("NDI® at ndi.video", destination: URL(string: "https://ndi.video")!)

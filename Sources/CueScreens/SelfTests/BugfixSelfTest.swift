@@ -35,6 +35,7 @@ enum BugfixSelfTest {
             canvasHold(check)
             vocalFollower(check)
             renameInPlace(check)
+            ndiNames(check)
             await softLoops(check)
             playheads(check)
             await stillFrames(check)
@@ -51,6 +52,16 @@ enum BugfixSelfTest {
     }
 
     private static func slide(_ s: String) -> Slide { .text(s) }
+
+    private static func ndiNames(_ check: (String, Bool) -> Void) {
+        let custom = NDIOutputs.sourceName("MainDisplay", screenName: "Room")
+        check("names.ndiCustom", custom == "MainDisplay")
+        let fallback = NDIOutputs.sourceName("", screenName: "Stage")
+        check("names.ndiFallback", fallback == "Stage")
+        check("names.ndiStatus", NDIOutputs.runningName(custom, alpha: false) == "NDI · MainDisplay")
+        check("names.ndiAlphaStatus", NDIOutputs.runningName(fallback, alpha: true) == "NDI · Stage · alpha")
+        check("names.ndiPreservesCustomName", NDIOutputs.sourceName("Screens · Lower Third", screenName: "Room") == "Screens · Lower Third")
+    }
 
     // Bug 1: the live cue stays on its slide when the presentation changes.
     private static func cuesFollowEdits(_ check: (String, Bool) -> Void) async {
@@ -727,10 +738,11 @@ enum BugfixSelfTest {
         check("sec.aiCantOpenNetwork", !store.show.control.allowRemoteControl && store.show.control.allowedHosts.isEmpty)
         NetAccess.update(store.show.control)
         check("sec.loopbackAlways", NetAccess.allows(host: "127.0.0.1") && NetAccess.allows(host: "::1"))
-        check("sec.remoteOffRefused", !NetAccess.allows(host: "192.168.1.20"))
-        var on = store.show.control; on.allowRemoteControl = true; on.allowedHosts = ["192.168.1.20"]
+        // Documentation-only addresses avoid mistaking this Mac's LAN address for a remote peer.
+        check("sec.remoteOffRefused", !NetAccess.allows(host: "192.0.2.20"))
+        var on = store.show.control; on.allowRemoteControl = true; on.allowedHosts = ["192.0.2.20"]
         NetAccess.update(on)
-        check("sec.allowListed", NetAccess.allows(host: "::ffff:192.168.1.20") && !NetAccess.allows(host: "192.168.1.21"))
+        check("sec.allowListed", NetAccess.allows(host: "::ffff:192.0.2.20") && !NetAccess.allows(host: "192.0.2.21"))
         check("sec.networkNoWindow", !TextCommand.run("window Finder", source: "TCP") && !TextCommand.run("camera", source: "HTTP"))
         // UDP sync can't act on the screens; its sender's address can be faked.
         let beforeUDP = Live.shared.stageMessage
@@ -752,7 +764,6 @@ enum BugfixSelfTest {
         check("sec.guessResetOnSuccess", !PasswordGuard.isLockedOut("192.168.1.32"))
         PasswordGuard.reset()
         check("sec.remoteNoLocalStorage", !RemotePage.html.contains("localStorage.setItem"))
-        check("names.ndiPrefix", NDIOutputs.prefix == "Churchfront Screens ")
         await releaseReviewGuards(check)
         store.editShow { $0.control = keep }
         NetAccess.update(store.show.control)
