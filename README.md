@@ -1,3 +1,8 @@
+> **Development has moved to [merval/screens](https://github.com/merval/screens).**
+> Screens is now maintained in a standalone repository with the existing Git history and preserved upstream PRs.
+> This fork remains available with its existing issues, pull requests, and links.
+> Please open new contributions and issues in [merval/screens](https://github.com/merval/screens).
+
 # Churchfront Screens
 
 [![Build](https://github.com/Churchfront/churchfront-screens/actions/workflows/build.yml/badge.svg)](https://github.com/Churchfront/churchfront-screens/actions/workflows/build.yml)
